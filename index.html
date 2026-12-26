@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rotation bar — Quiet + Data</title>
+  <meta name="theme-color" content="#000057">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icone.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000057'/%3E%3Crect x='7' y='8' width='18' height='4' rx='2' fill='%23ffffff'/%3E%3Crect x='7' y='15' width='12' height='4' rx='2' fill='%238aa4ff'/%3E%3Crect x='7' y='22' width='15' height='3' rx='1.5' fill='%23dce3ff'/%3E%3C/svg%3E">
   <style>
     /* ==========================================================================
@@ -1393,6 +1396,82 @@
       border-bottom: 2px solid var(--ink);
     }
 
+    /* ================= VUE PLANCHER / BABILLARD & JOURNAL SDO ================= */
+    .wallboard-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--s3);
+      background: var(--header-bg);
+      color: #FFFFFF;
+      border-radius: var(--radius);
+      padding: var(--s3) var(--s4);
+      margin-bottom: var(--s4);
+    }
+
+    .wallboard-bar .btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .wallboard-bar .btn-primary {
+      background: #FFFFFF;
+      color: var(--header-bg);
+      border-color: #FFFFFF;
+    }
+
+    body.wallboard-mode .topbar,
+    body.wallboard-mode #tab-rotation .panel,
+    body.wallboard-mode .inline-editor-tr,
+    body.wallboard-mode .inline-editor-card {
+      display: none !important;
+    }
+
+    body.wallboard-mode .wallboard-bar {
+      display: flex;
+    }
+
+    body.wallboard-mode .slot-btn {
+      pointer-events: none;
+      cursor: default;
+    }
+
+    .journal-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+
+    .journal-item {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s2);
+      padding: var(--s2) 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .journal-ts {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .imp-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s2);
+      padding: var(--s3);
+      background: var(--surface-2);
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: var(--ink);
+    }
+
     /* ================= IMPRESSION PAYSAGE ================= */
     @page {
       size: landscape;
@@ -1405,7 +1484,7 @@
         print-color-adjust: exact !important;
       }
       body { background: #FFFFFF; }
-      .no-print, .toast { display: none !important; }
+      .no-print, .toast, .wallboard-bar { display: none !important; }
       .print-only-header { display: flex !important; }
       .desktop-grid-only { display: block !important; }
       .mobile-day-cards, .mobile-eq-list { display: none !important; }
@@ -1444,6 +1523,19 @@
   </header>
 
   <main class="page">
+    <!-- BARRE VUE PLANCHER / BABILLARD (lecture seule + anti-veille) -->
+    <div class="wallboard-bar no-print" id="wallboardBar" role="region" aria-label="Vue plancher lecture seule">
+      <div>
+        <div style="font-size:18px;font-weight:700;">Rotation bar — Vue plancher (lecture seule)</div>
+        <div id="wbSubtitleLbl" style="font-size:13px;opacity:0.85;">Semaine 1 sur 4</div>
+      </div>
+      <div class="control-cluster">
+        <button type="button" class="btn" id="wbWakeBtn" aria-pressed="false">Garder l'écran allumé</button>
+        <button type="button" class="btn" id="wbPrintBtn">Imprimer</button>
+        <button type="button" class="btn btn-primary" id="wbExitBtn">Quitter la vue plancher</button>
+      </div>
+    </div>
+
     <!-- EN-TÊTE D'IMPRESSION PAYSAGE -->
     <div class="print-only-header" id="printHeaderBar">
       <div>
@@ -1623,13 +1715,36 @@
       </div>
 
       <div class="setting-group">
-        <div class="setting-label">Exports &amp; Impression</div>
+        <div class="setting-label">Exports, Babillard &amp; Impression</div>
         <div class="checks-row">
+          <button type="button" class="btn btn-primary" id="plusWallboardBtn">Vue plancher / Babillard</button>
           <button type="button" class="btn" id="plusExportCsvBtn">Exporter CSV (Excel)</button>
           <button type="button" class="btn" id="plusExportTxtBtn">Copier en texte</button>
           <button type="button" class="btn" id="plusPrintBtn">Imprimer (paysage)</button>
           <button type="button" class="btn btn-danger" id="plusResetBtn">Réinitialiser</button>
         </div>
+      </div>
+
+      <div class="setting-group" style="padding-top:var(--s3);border-top:1px solid var(--border);">
+        <div class="setting-label">Sauvegarde et transfert (bureau ↔ cellulaire)</div>
+        <div class="setting-help">100 % local : exportez un fichier `.json` pour sauvegarder votre horaire ou le transférer entre l'ordinateur du bureau et votre cellulaire.</div>
+        <div class="checks-row">
+          <button type="button" class="btn" id="plusExportJsonBtn">Exporter sauvegarde (.json)</button>
+          <label class="btn file-btn-label">
+            <span>Charger sauvegarde (.json)</span>
+            <input type="file" id="plusImportJsonInput" accept=".json,application/json" aria-label="Charger une sauvegarde JSON">
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-group" style="padding-top:var(--s3);border-top:1px solid var(--border);">
+        <div class="setting-label">Journal SDO (dernières actions et notes)</div>
+        <div class="checks-row">
+          <input type="text" class="ie-input" id="plusJournalInput" style="flex:1;min-width:200px;" placeholder="Ajouter une note rapide (prénoms seulement)…" aria-label="Note rapide au journal SDO">
+          <button type="button" class="btn" id="plusJournalAddBtn">Noter</button>
+          <button type="button" class="btn" id="plusJournalCopyBtn">Copier le journal</button>
+        </div>
+        <div id="plusJournalList" class="journal-list"></div>
       </div>
     </div>
     <div class="dlg-foot">
@@ -1878,6 +1993,8 @@
         if (!Array.isArray(st.confirmations) || st.confirmations.length !== 8) {
           st.confirmations = JSON.parse(JSON.stringify(DEFAULT_CONFIRMATIONS));
         }
+        if (!Array.isArray(st.journal)) st.journal = [];
+        if (st.journal.length > 80) st.journal = st.journal.slice(0, 80);
         return st;
       }
 
@@ -2049,6 +2166,7 @@
           avoidSameSectionBackToBack: true,
           prevent3BC: true,
           confirmations: JSON.parse(JSON.stringify(DEFAULT_CONFIRMATIONS)),
+          journal: [],
           employees: JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES)),
           weeks
         });
@@ -2655,6 +2773,159 @@
       let pendingImportReview = null; // { sourceTitle, sheets?, selectedSheetIdx?, items: [] }
       let showPasteBox = false;
       let toastTimer = null;
+      let undoStack = []; // max 25 snapshots { label, snapshot }
+      let wallboardActive = false;
+      let wakeLockSentinel = null;
+
+      function formatJournalStamp() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}h${pad(d.getMinutes())}`;
+      }
+
+      function addJournalEntry(text) {
+        if (!text) return;
+        if (!Array.isArray(state.journal)) state.journal = [];
+        state.journal.unshift({ ts: formatJournalStamp(), text: String(text).trim() });
+        if (state.journal.length > 80) state.journal = state.journal.slice(0, 80);
+      }
+
+      function pushUndo(label) {
+        try {
+          undoStack.push({ label: label || 'Action précédente', snapshot: JSON.stringify(state) });
+          if (undoStack.length > 25) undoStack.shift();
+        } catch (_) {}
+      }
+
+      function undoLastAction() {
+        if (!undoStack.length) {
+          showToast('Rien à annuler');
+          return false;
+        }
+        const entry = undoStack.pop();
+        try {
+          const restored = JSON.parse(entry.snapshot);
+          state = ensureStateShape(restored);
+          if (state.currentWeek >= state.horizon) state.currentWeek = Math.max(0, state.horizon - 1);
+          editingCell = null;
+          saveState();
+          renderAll();
+          showToast(`↶ Annulé : ${entry.label}`);
+          return true;
+        } catch (_) {
+          showToast('Impossible d\'annuler cette action');
+          return false;
+        }
+      }
+
+      function renderJournalList() {
+        const box = document.getElementById('plusJournalList');
+        if (!box) return;
+        const list = (state.journal || []).slice(0, 8);
+        if (!list.length) {
+          box.innerHTML = `<div class="journal-item">Aucune note ni modification enregistrée pour l'instant.</div>`;
+          return;
+        }
+        box.innerHTML = list.map(item => `
+          <div class="journal-item">
+            <span class="journal-ts">${escapeHtml(item.ts)}</span>
+            <span>${escapeHtml(item.text)}</span>
+          </div>
+        `).join('');
+      }
+
+      function exportJsonBackup() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const fname = `rotation-bar-sauvegarde-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+        const payload = JSON.stringify({ format: 'rotation-bar-backup', version: 2, exportedAt: d.toISOString(), state }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        addJournalEntry(`Sauvegarde JSON exportée (${fname})`);
+        saveState();
+        renderJournalList();
+        showToast('✓ Sauvegarde JSON téléchargée');
+      }
+
+      function importJsonBackupObject(parsed) {
+        const candidate = (parsed && parsed.format === 'rotation-bar-backup' && parsed.state) ? parsed.state : parsed;
+        if (!candidate || !Array.isArray(candidate.weeks) || !Array.isArray(candidate.employees) || candidate.employees.length < 2) {
+          throw new Error('Fichier de sauvegarde Rotation bar invalide.');
+        }
+        pushUndo('Avant chargement sauvegarde');
+        state = ensureStateShape(candidate);
+        if (state.currentWeek >= state.horizon) state.currentWeek = Math.max(0, state.horizon - 1);
+        editingCell = null;
+        pendingImportReview = null;
+        addJournalEntry(`Sauvegarde restaurée (${state.employees.length} barmans, ${state.horizon} sem.)`);
+        saveState();
+        renderAll();
+        showToast('✓ Sauvegarde restaurée');
+      }
+
+      async function releaseWakeLock() {
+        if (wakeLockSentinel) {
+          try { await wakeLockSentinel.release(); } catch (_) {}
+          wakeLockSentinel = null;
+        }
+        const btn = document.getElementById('wbWakeBtn');
+        if (btn) {
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = 'Garder l\'écran allumé';
+        }
+      }
+
+      async function toggleWakeLock() {
+        const btn = document.getElementById('wbWakeBtn');
+        if (wakeLockSentinel) {
+          await releaseWakeLock();
+          showToast('Veille normale rétablie');
+          return;
+        }
+        if (typeof navigator === 'undefined' || !navigator.wakeLock || !navigator.wakeLock.request) {
+          showToast('Écran anti-veille non pris en charge par ce navigateur');
+          return;
+        }
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            if (btn) {
+              btn.setAttribute('aria-pressed', 'false');
+              btn.textContent = 'Garder l\'écran allumé';
+            }
+          });
+          if (btn) {
+            btn.setAttribute('aria-pressed', 'true');
+            btn.textContent = 'Écran maintenu allumé ✓';
+          }
+          showToast('✓ Écran maintenu allumé');
+        } catch (_) {
+          showToast('Impossible de bloquer la veille sur cet appareil');
+        }
+      }
+
+      function enterWallboardMode() {
+        wallboardActive = true;
+        activeTab = 'rotation';
+        editingCell = null;
+        document.body.classList.add('wallboard-mode');
+        renderAll();
+      }
+
+      function exitWallboardMode() {
+        wallboardActive = false;
+        document.body.classList.remove('wallboard-mode');
+        releaseWakeLock();
+        renderAll();
+      }
 
       function loadState() {
         try {
@@ -2705,6 +2976,7 @@
         const basePost = openPosts.find(p => p.id === targetPostId);
         if (!emp || !basePost) return;
 
+        pushUndo(`Attribution ${emp.name}`);
         // Si l'employé avait une absence/code sur cette journée uniquement, on la retire pour le placer
         if (wk.dayOffOverrides[empId]) delete wk.dayOffOverrides[empId][dayKey];
 
@@ -2715,9 +2987,11 @@
         });
 
         const myCurrentPost = wk.assignments[dayKey][empId] || null;
+        const dayShort = findDayMeta(dayKey).short;
 
         if (holderId === empId) {
           wk.locks[dayKey][empId] = { type: 'POST', post: JSON.parse(JSON.stringify(myCurrentPost)) };
+          addJournalEntry(`Sem.${weekIdx + 1} ${dayShort} : ${emp.name} fixé sur ${basePost.label}`);
           saveState();
           renderAll();
           showToast(`✓ ${emp.name} fixé sur ${basePost.label}`);
@@ -2732,6 +3006,7 @@
             wk.assignments[dayKey][holderId] = myCurrentPost;
             wk.locks[dayKey][empId] = { type: 'POST', post: JSON.parse(JSON.stringify(theirPost)) };
             wk.locks[dayKey][holderId] = { type: 'POST', post: JSON.parse(JSON.stringify(myCurrentPost)) };
+            addJournalEntry(`Sem.${weekIdx + 1} ${dayShort} : échange ${emp.name} ↔ ${holder.name}`);
             recomputeWeekUncovered(wk, state);
             saveState();
             renderAll();
@@ -2741,6 +3016,7 @@
             delete wk.assignments[dayKey][holderId];
             wk.locks[dayKey][empId] = { type: 'POST', post: JSON.parse(JSON.stringify(theirPost)) };
             delete wk.locks[dayKey][holderId];
+            addJournalEntry(`Sem.${weekIdx + 1} ${dayShort} : ${emp.name} remplace ${holder.name}`);
             recomputeWeekUncovered(wk, state);
             saveState();
             renderAll();
@@ -2753,6 +3029,7 @@
         const assignedCopy = JSON.parse(JSON.stringify(basePost));
         wk.assignments[dayKey][empId] = assignedCopy;
         wk.locks[dayKey][empId] = { type: 'POST', post: JSON.parse(JSON.stringify(assignedCopy)) };
+        addJournalEntry(`Sem.${weekIdx + 1} ${dayShort} : ${emp.name} couvre ${basePost.label} · ${basePost.sub}`);
         recomputeWeekUncovered(wk, state);
         saveState();
         renderAll();
@@ -2763,6 +3040,8 @@
         const wk = ensureWeekShape(state.weeks[weekIdx]);
         const emp = state.employees.find(e => e.id === empId);
         if (!emp) return;
+        pushUndo(`Statut ${emp.name} (${code})`);
+        const dayShort = findDayMeta(dayKey).short;
         const prevPost = wk.assignments[dayKey][empId] || null;
         delete wk.assignments[dayKey][empId];
         delete wk.locks[dayKey][empId];
@@ -2771,6 +3050,7 @@
         if (code === 'REST') {
           delete wk.dayOffOverrides[empId][dayKey];
           wk.locks[dayKey][empId] = { type: 'REST' };
+          addJournalEntry(`Sem.${weekIdx + 1} ${dayShort} : ${emp.name} mis au repos`);
           recomputeWeekUncovered(wk, state);
           saveState();
           renderAll();
@@ -2783,6 +3063,7 @@
           if (prevPost && !wk.cutPosts[dayKey].includes(prevPost.id)) {
             wk.cutPosts[dayKey].push(prevPost.id);
           }
+          addJournalEntry(`Sem.${weekIdx + 1} ${dayShort} : ${emp.name} COUPÉ${prevPost ? ` (${prevPost.label} fermé)` : ''}`);
           recomputeWeekUncovered(wk, state);
           saveState();
           renderAll();
@@ -2791,6 +3072,7 @@
         }
 
         wk.dayOffOverrides[empId][dayKey] = code;
+        addJournalEntry(`Sem.${weekIdx + 1} ${dayShort} : ${emp.name} → ${code}`);
         recomputeWeekUncovered(wk, state);
         saveState();
         renderAll();
@@ -2799,8 +3081,10 @@
 
       function updatePostHoursOrCombo(weekIdx, empId, dayKey, nextHours, nextCombo) {
         const wk = ensureWeekShape(state.weeks[weekIdx]);
+        const emp = state.employees.find(e => e.id === empId);
         const post = wk.assignments[dayKey][empId];
         if (!post) return;
+        pushUndo(`Horaire ${emp ? emp.name : ''}`);
         if (typeof nextCombo === 'string') {
           const wasSimple = !post.comboPrefix;
           post.comboPrefix = nextCombo;
@@ -2813,6 +3097,7 @@
           post.hours = nextHours.trim();
         }
         wk.locks[dayKey][empId] = { type: 'POST', post: JSON.parse(JSON.stringify(post)) };
+        addJournalEntry(`Sem.${weekIdx + 1} ${findDayMeta(dayKey).short} : ${emp ? emp.name : ''} horaire ${post.hours}`);
         saveState();
         renderAll();
         showToast('✓ Horaire / quart mis à jour');
@@ -2821,8 +3106,10 @@
       function toggleCellLock(weekIdx, empId, dayKey) {
         const wk = ensureWeekShape(state.weeks[weekIdx]);
         const emp = state.employees.find(e => e.id === empId);
+        pushUndo(`Verrou ${emp ? emp.name : ''}`);
         if (isCellLocked(wk, dayKey, empId)) {
           delete wk.locks[dayKey][empId];
+          addJournalEntry(`Sem.${weekIdx + 1} ${findDayMeta(dayKey).short} : verrou retiré (${emp ? emp.name : ''})`);
           saveState();
           renderAll();
           showToast(`✓ Verrou retiré (${emp ? emp.name : ''})`);
@@ -2831,6 +3118,7 @@
           wk.locks[dayKey][empId] = curPost
             ? { type: 'POST', post: JSON.parse(JSON.stringify(curPost)) }
             : { type: 'REST' };
+          addJournalEntry(`Sem.${weekIdx + 1} ${findDayMeta(dayKey).short} : choix fixé (${emp ? emp.name : ''})`);
           saveState();
           renderAll();
           showToast(`✓ Choix fixé (${emp ? emp.name : ''})`);
@@ -2839,11 +3127,13 @@
 
       function cutUncoveredPost(weekIdx, dayKey, postId) {
         const wk = ensureWeekShape(state.weeks[weekIdx]);
+        pushUndo('Poste coupé');
         if (!wk.cutPosts[dayKey].includes(postId)) wk.cutPosts[dayKey].push(postId);
         recomputeWeekUncovered(wk, state);
         if (editingCell && editingCell.empId === '__UNCOV__' && editingCell.postId === postId) {
           editingCell = null;
         }
+        addJournalEntry(`Sem.${weekIdx + 1} ${findDayMeta(dayKey).short} : poste coupé pour la soirée`);
         saveState();
         renderAll();
         showToast('✓ Poste coupé pour cette soirée');
@@ -2851,6 +3141,7 @@
 
       function reopenCutPost(weekIdx, dayKey, postId, assignToEmpId) {
         const wk = ensureWeekShape(state.weeks[weekIdx]);
+        pushUndo('Poste rouvert');
         wk.cutPosts[dayKey] = (wk.cutPosts[dayKey] || []).filter(id => id !== postId);
         // Si un employé était marqué COUPÉ ce jour-là et qu'on lui réattribue directement
         if (assignToEmpId && isAvailableOnDay(assignToEmpId, wk, dayKey) && !wk.assignments[dayKey][assignToEmpId]) {
@@ -2861,6 +3152,7 @@
             wk.locks[dayKey][assignToEmpId] = { type: 'POST', post: JSON.parse(JSON.stringify(found)) };
           }
         }
+        addJournalEntry(`Sem.${weekIdx + 1} ${findDayMeta(dayKey).short} : poste rouvert`);
         recomputeWeekUncovered(wk, state);
         saveState();
         renderAll();
@@ -2869,10 +3161,12 @@
 
       function clearWeekManualLocks(weekIdx) {
         const wk = ensureWeekShape(state.weeks[weekIdx]);
+        pushUndo(`Libérer verrous Sem.${weekIdx + 1}`);
         wk.locks = {};
         wk.cutPosts = {};
         ensureWeekShape(wk);
         recomputeWeekUncovered(wk, state);
+        addJournalEntry(`Sem.${weekIdx + 1} : verrous et postes coupés libérés`);
         saveState();
         renderAll();
         showToast('✓ Tous les verrous et postes coupés de la semaine sont libérés');
@@ -3049,9 +3343,16 @@
           };
         });
 
-        // 7. Alerte inline + bouton de libération des verrous si présents
+        // 7. Alerte inline + boutons Annuler / libération des verrous
+        const wbSub = document.getElementById('wbSubtitleLbl');
+        if (wbSub) {
+          wbSub.textContent = `${state.viewMode === '4w' ? `Vue ${state.horizon} semaines` : `Semaine ${state.currentWeek + 1} sur ${state.horizon} · ${dayRangeLbl}`} · Écart max : ${report.gapTotal} quart${report.gapTotal > 1 ? 's' : ''}`;
+        }
         const uncovInline = document.getElementById('uncoveredBannerInline');
         const rightParts = [];
+        if (undoStack.length > 0) {
+          rightParts.push(`<button type="button" class="btn" id="undoInlineBtn" title="Annuler la dernière modification (Ctrl+Z)">↶ Annuler</button>`);
+        }
         if (lockSummary.total > 0) {
           rightParts.push(`<button type="button" class="btn" id="clearLocksInlineBtn">Libérer ${lockSummary.locks > 0 ? `${lockSummary.locks} choix fixé${lockSummary.locks > 1 ? 's' : ''}` : 'les postes coupés'}</button>`);
         }
@@ -3061,6 +3362,10 @@
           rightParts.push(`<span style="color:var(--ink-3);">Astuce : cliquez une case pour échanger, ajuster l'heure ou gérer un appel malade.</span>`);
         }
         uncovInline.innerHTML = `<div class="control-cluster">${rightParts.join('')}</div>`;
+        const undoBtn = document.getElementById('undoInlineBtn');
+        if (undoBtn) {
+          undoBtn.onclick = () => undoLastAction();
+        }
         const clearBtn = document.getElementById('clearLocksInlineBtn');
         if (clearBtn) {
           clearBtn.onclick = () => clearWeekManualLocks(state.currentWeek);
@@ -3906,7 +4211,476 @@
         });
       }
 
-      // ================= LOT 4 : IMPORT EXCEL (.XLSX HORS-LIGNE) / COLLER / PDF & 8 QUESTIONS À CONFIRMER =================
+      // ================= LOT 4 : IMPORT PDF (100 % LOCAL PDF.JS) / EXCEL (.XLSX) / COLLER & 8 QUESTIONS À CONFIRMER =================
+      // Moteur PDF local inspiré d'Assignation des croupiers (v6.30) : tout reste dans le navigateur, aucun envoi réseau.
+      const PDFJS_BASE = (() => {
+        try { return new URL('./', window.location.href).href; } catch (_) { return './'; }
+      })();
+      let pdfjsPromesse = null;
+
+      function chargerPdfjs() {
+        if (typeof window !== 'undefined' && window.pdfjsLib && typeof window.pdfjsLib.getDocument === 'function') {
+          return Promise.resolve(window.pdfjsLib);
+        }
+        if (!pdfjsPromesse) {
+          pdfjsPromesse = import(PDFJS_BASE + 'pdf.min.mjs').then(m => {
+            m.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
+            return m;
+          }, err => {
+            pdfjsPromesse = null;
+            throw err;
+          });
+        }
+        return pdfjsPromesse;
+      }
+
+      function extrairePdf(arrayBuffer) {
+        return chargerPdfjs().then(pdfjs =>
+          pdfjs.getDocument({ data: new Uint8Array(arrayBuffer), isEvalSupported: false }).promise
+        ).then(doc => {
+          const pages = [];
+          let n = 1;
+          function suivante() {
+            if (n > doc.numPages) return pages;
+            return doc.getPage(n++).then(p => {
+              const vp = p.getViewport({ scale: 1 });
+              return p.getTextContent().then(tc => {
+                pages.push({
+                  w: vp.width,
+                  h: vp.height,
+                  items: tc.items
+                    .filter(it => it.str && it.str.trim())
+                    .map(it => ({ s: it.str, x: it.transform[4], y: vp.height - it.transform[5], w: it.width }))
+                });
+                return suivante();
+              });
+            });
+          }
+          return suivante();
+        });
+      }
+
+      function pdfJetonsPage(page) {
+        const out = [];
+        (page.items || []).forEach(it => {
+          const s = String(it.s || '');
+          const n = s.length;
+          const re = /\S+/g;
+          let m;
+          while ((m = re.exec(s))) {
+            out.push({
+              s: m[0],
+              x: it.x + (n ? it.w * m.index / n : 0),
+              x1: it.x + (n ? it.w * (m.index + m[0].length) / n : 0),
+              y: it.y
+            });
+          }
+        });
+        return out;
+      }
+
+      function pdfRangees(jetons, tol) {
+        const sorted = jetons.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+        const out = [];
+        sorted.forEach(j => {
+          const r = out[out.length - 1];
+          if (r && Math.abs(j.y - r.y) <= tol) r.j.push(j);
+          else out.push({ y: j.y, j: [j] });
+        });
+        out.forEach(r => { r.j.sort((a, b) => a.x - b.x); });
+        return out;
+      }
+
+      function pdfSansAccents(s) {
+        return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      }
+
+      function pdfHeureTexte(s) {
+        const m = /^(\d{1,2})[:hH]?(\d{2})$/.exec(String(s || '').trim());
+        if (!m) return null;
+        const h = Number(m[1]), mn = Number(m[2]);
+        if (h > 29 || mn > 59) return null;
+        const t = h * 60 + mn;
+        return h < 6 ? t + 1440 : t;
+      }
+
+      function formatMinutesAsHm(min) {
+        const wrapped = ((min % 1440) + 1440) % 1440;
+        const h = Math.floor(wrapped / 60);
+        const m = wrapped % 60;
+        return `${String(h).padStart(2, '0')}h${String(m).padStart(2, '0')}`;
+      }
+
+      function pdfPrenomSeul(raw) {
+        // Confidentialité stricte : on ne conserve jamais le nom de famille ni le matricule
+        let s = String(raw || '').replace(/\*/g, ' ').replace(/\(\s*\d{1,4}\s*\)/g, ' ').replace(/\s+/g, ' ').trim();
+        let first = '';
+        if (s.includes(',')) {
+          first = s.slice(s.indexOf(',') + 1).trim();
+        } else {
+          first = s;
+        }
+        first = first.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+        const parts = first.split(/\s+/).filter(Boolean);
+        while (parts.length > 1 && /^[A-Za-zÀ-ÿ]\.?$/.test(parts[parts.length - 1])) parts.pop();
+        let out = parts[0] || '';
+        if (out && out === out.toUpperCase()) {
+          out = out.toLowerCase().replace(/(^|[-'])(\S)/g, (_, a, b) => a + b.toUpperCase());
+        }
+        return out;
+      }
+
+      function pdfStatutVersCode(groupeTxt, idxCounter) {
+        const s = pdfSansAccents(groupeTxt).toUpperCase().replace(/\s+/g, ' ').trim();
+        if (/^TC\b|^1\b|^2\b|^3\b/.test(s)) return String(((idxCounter.tc++) % 3) + 1);
+        if (/DOUBLE|^DE\b/.test(s)) return 'DE';
+        if (/^TP\b|^CMT\b/.test(s)) return `TP${((idxCounter.tp++) % 6) + 1}`;
+        return `TP${((idxCounter.tp++) % 6) + 1}`;
+      }
+
+      const PDF_JOURS = [
+        { up: 'LUNDI', key: 'lun' },
+        { up: 'MARDI', key: 'mar' },
+        { up: 'MERCREDI', key: 'mer' },
+        { up: 'JEUDI', key: 'jeu' },
+        { up: 'VENDREDI', key: 'ven' },
+        { up: 'SAMEDI', key: 'sam' },
+        { up: 'DIMANCHE', key: 'dim' }
+      ];
+
+      function parseCasinoWeeklyPdf(pages) {
+        const tous = (pages || []).map(pdfJetonsPage);
+        const p1 = tous[0] || [];
+        const cols = [];
+        PDF_JOURS.forEach(dj => {
+          const hit = p1.find(j => pdfSansAccents(j.s).toUpperCase() === dj.up);
+          if (hit) cols.push({ key: dj.key, x: hit.x, y: hit.y });
+        });
+        if (cols.length < 4) return null;
+        cols.sort((a, b) => a.x - b.x);
+        const totalTok = p1.find(j => pdfSansAccents(j.s).toUpperCase() === 'TOTAL');
+        const lastGap = cols.length > 1 ? (cols[cols.length - 1].x - cols[cols.length - 2].x) : 90;
+        const xTotal = totalTok ? totalTok.x - 8 : cols[cols.length - 1].x + lastGap * 1.15;
+        const bornes = cols.map((c, i) => [c.x - 6, i < cols.length - 1 ? cols[i + 1].x - 6 : xTotal]);
+
+        const people = [];
+        let cur = null;
+        let groupe = '';
+        const idxCounter = { tc: 0, tp: 0 };
+
+        tous.forEach(js => {
+          const ent = js.filter(j => /^d[eé]b$/i.test(j.s));
+          const haut = ent.length ? Math.max(...ent.map(j => j.y)) + 4 : (cols[0].y + 18);
+          const pied = js.filter(j => /^-\d+-$/.test(j.s) || /^imprim/i.test(j.s));
+          const bas = pied.length ? Math.min(...pied.map(j => j.y)) - 4 : Infinity;
+          pdfRangees(js.filter(j => j.y > haut && j.y < bas), 4).forEach(r => {
+            const gauche = r.j.filter(j => j.x < bornes[0][0]);
+            const droite = r.j.filter(j => j.x >= bornes[0][0] && j.x < xTotal);
+            const tot = r.j.filter(j => j.x >= xTotal);
+            const gText = gauche.map(j => j.s).join(' ').trim();
+
+            if (
+              gText && !droite.length && !tot.length &&
+              (/^(T[CP]R?\d*|OCC\w*|CMT|TP\s*CMT|DE)$/i.test(gText) ||
+                (!gText.includes(',') && !gText.includes('(') && /double|etudiant|bloc|occasionnel/.test(pdfSansAccents(gText))))
+            ) {
+              groupe = gText;
+              cur = null;
+              return;
+            }
+            if (cur && gText.includes(',') && cur.brut.includes(',')) cur = null;
+            if (!cur && (gText || droite.length)) {
+              cur = { brut: '', groupe, cells: {} };
+              people.push(cur);
+            }
+            if (!cur) return;
+            if (gText) cur.brut += (cur.brut ? ' ' : '') + gText;
+
+            cols.forEach((col, ci) => {
+              const cj = droite.filter(j => j.x >= bornes[ci][0] && j.x < bornes[ci][1]);
+              if (!cj.length) return;
+              const txt = cj.map(j => j.s).join(' ').trim();
+              if (!txt) return;
+              cur.cells[col.key] = (cur.cells[col.key] ? cur.cells[col.key] + ' ' : '') + txt;
+            });
+
+            if (tot.length && !droite.length) cur = null;
+          });
+        });
+
+        const empMap = new Map();
+        const items = [];
+        let seq = 1;
+        let has7Days = false;
+
+        people.forEach(p => {
+          const firstName = pdfPrenomSeul(p.brut);
+          if (!firstName || !/[A-Za-zÀ-ÿ]{2,}/.test(firstName)) return;
+          const code = pdfStatutVersCode(p.groupe, idxCounter);
+          if (!empMap.has(firstName.toLowerCase())) {
+            empMap.set(firstName.toLowerCase(), { name: firstName, code });
+          }
+          Object.entries(p.cells).forEach(([dk, rawCell]) => {
+            if (dk === 'lun' || dk === 'mar' || dk === 'mer') has7Days = true;
+            const heures = rawCell.match(/\b\d{1,2}[:hH]\d{2}\b/g) || [];
+            const leave = normalizeLeaveCode(rawCell);
+            const station = matchKnownStation(rawCell, dk);
+
+            if (heures.length >= 2) {
+              const tA = pdfHeureTexte(heures[0]);
+              let tB = pdfHeureTexte(heures[1]);
+              if (tA !== null && tB !== null && !(heures[0] === '0:00' && heures[1] === '0:00')) {
+                if (tB <= tA) tB += 1440;
+                const hRange = `${formatMinutesAsHm(tA)}–${formatMinutesAsHm(tB)}`;
+                if (station) {
+                  items.push({
+                    id: `pdfw_${seq++}`,
+                    firstName, code, weekIdx: 0, dayKey: dk,
+                    rawText: rawCell,
+                    uncertain: false, resolved: true, reason: '', selectedChoiceIdx: 0,
+                    choices: [{ label: `${station.comboPrefix}${station.label} · ${station.sub} (${hRange})`, action: { kind: 'post', section: station.section, label: station.label, sub: station.sub, hours: hRange, comboPrefix: station.comboPrefix } }]
+                  });
+                } else if (leave) {
+                  items.push({
+                    id: `pdfw_${seq++}`,
+                    firstName, code, weekIdx: 0, dayKey: dk,
+                    rawText: rawCell,
+                    uncertain: true, resolved: false,
+                    reason: `Absence ou prêt (${leave}) avec heures inscrites (${hRange})`,
+                    selectedChoiceIdx: 0,
+                    choices: [
+                      { label: `Confirmer l'absence / prêt ${leave}`, action: { kind: 'leave', code: leave } },
+                      { label: `Garder présent (${hRange})`, action: { kind: 'present_only' } }
+                    ]
+                  });
+                } else {
+                  items.push({
+                    id: `pdfw_${seq++}`,
+                    firstName, code, weekIdx: 0, dayKey: dk,
+                    rawText: rawCell,
+                    uncertain: true, resolved: false,
+                    reason: `Quart lu sans section précisée (${hRange})`,
+                    selectedChoiceIdx: 0,
+                    choices: [
+                      { label: `Laisser la rotation choisir la section (${hRange})`, action: { kind: 'present_only' } },
+                      { label: `Fixer au Bar central (${hRange})`, action: { kind: 'post', section: 'BC', label: 'Bar central', sub: 'Tables', hours: hRange, comboPrefix: '' } },
+                      { label: `Fixer au Chariot (${hRange})`, action: { kind: 'post', section: 'CH', label: 'Chariot', sub: 'Salle', hours: hRange, comboPrefix: '' } },
+                      { label: `Fixer à l'Altitude (${hRange})`, action: { kind: 'post', section: 'ALT', label: 'Restaurant Altitude', sub: 'Service', hours: hRange, comboPrefix: '' } }
+                    ]
+                  });
+                }
+                return;
+              }
+            }
+
+            if (leave) {
+              items.push({
+                id: `pdfw_${seq++}`,
+                firstName, code, weekIdx: 0, dayKey: dk,
+                rawText: rawCell,
+                uncertain: false, resolved: true, reason: '', selectedChoiceIdx: 0,
+                choices: [{ label: `Absence / code ${leave}`, action: { kind: 'leave', code: leave } }]
+              });
+            } else {
+              items.push(classifyImportedCell(seq++, firstName, code, 0, dk, rawCell, ''));
+            }
+          });
+        });
+
+        if (!items.length) return null;
+        return {
+          formatLabel: 'Horaire hebdomadaire (Gestion du temps)',
+          weekCount: 1,
+          has7Days,
+          employeesFound: Array.from(empMap.values()),
+          items: items.filter(Boolean)
+        };
+      }
+
+      const PDF_MOIS_LONGS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+      function pdfMoisLong(s) {
+        const clean = pdfSansAccents(s).replace(/[^a-z]/g, '');
+        return PDF_MOIS_LONGS.indexOf(clean);
+      }
+
+      function parseCasinoAnnualPdf(pages) {
+        const LARGEUR_ANNUEL = 3168;
+        const tous = (pages || []).map(p => {
+          const k = (p.w && p.w >= p.h && Math.abs(p.w - LARGEUR_ANNUEL) >= 40) ? (LARGEUR_ANNUEL / p.w) : 1;
+          return pdfJetonsPage({
+            w: (p.w || LARGEUR_ANNUEL) * k,
+            h: (p.h || 800) * k,
+            items: (p.items || []).map(it => ({ s: it.s, x: it.x * k, y: it.y * k, w: it.w * k }))
+          });
+        });
+        const estEt = s => /^([1-9]|1[0-9]|TP\d{1,2}|TPR\d{1,2}|DE\d?)$/i.test(s);
+        const avec = tous.filter(js => js.some(j => /^TP\d+$/i.test(j.s) && j.x > 250 && j.x < 750));
+        if (!avec.length) return null;
+
+        const tp1 = avec[0].find(j => /^TP1$/i.test(j.s));
+        if (!tp1) return null;
+        const xEt = tp1.x;
+        const monthSheets = [];
+        let seq = 1;
+
+        avec.forEach(js => {
+          const entetes = js.filter(j => pdfMoisLong(j.s) >= 0 && j.x < xEt + 240).sort((a, b) => a.y - b.y);
+          entetes.forEach((mt, im) => {
+            const moisIdx = pdfMoisLong(mt.s);
+            const y0 = mt.y;
+            const y1 = im + 1 < entetes.length ? entetes[im + 1].y : Infinity;
+            const dayRow = pdfRangees(js.filter(j => /^\d{1,2}$/.test(j.s) && j.y > y0 + 12 && j.y < y0 + 75), 4)
+              .filter(r => r.j.length >= 5)[0];
+            if (!dayRow) return;
+            const anTok = js.find(j => /^20\d\d$/.test(j.s) && Math.abs(j.y - mt.y) < 42);
+            const an = anTok ? Number(anTok.s) : new Date().getFullYear();
+            const cols = dayRow.j.map(j => ({ x: (j.x + j.x1) / 2, d: Number(j.s) }));
+            const step = cols.length > 1 ? (cols[cols.length - 1].x - cols[0].x) / (cols.length - 1) : 107;
+            const minX = cols[0].x - step * 0.6;
+            const maxX = cols[cols.length - 1].x + step * 0.6;
+            const grid = [['Employé', 'Code', 'L', 'M', 'M', 'J', 'V', 'S', 'D']];
+            const items = [];
+            const empMap = new Map();
+
+            js.filter(j => estEt(j.s) && Math.abs(j.x - xEt) < 16 && j.y > y0 && j.y < y1).forEach(et => {
+              const code = et.s.toUpperCase();
+              const nmRaw = js.filter(j => j.x < xEt - 18 && Math.abs(j.y - et.y) < 16 && /[A-Za-zÀ-ÿ]{2,}/.test(j.s))
+                .map(j => j.s).join(' ');
+              const firstName = pdfPrenomSeul(nmRaw) || `Barman${code}`;
+              if (!empMap.has(firstName.toLowerCase())) empMap.set(firstName.toLowerCase(), { name: firstName, code });
+
+              const haut = js.filter(j => j.y > et.y - 24 && j.y < et.y - 1 && j.x > minX && j.x < maxX);
+              const bas = js.filter(j => j.y > et.y + 1 && j.y < et.y + 24 && /^\d{1,2}(,\d)?$/.test(j.s) && j.x > minX && j.x < maxX);
+              const hrsByDay = {};
+              bas.forEach(j => {
+                let best = cols[0];
+                cols.forEach(c => { if (Math.abs(c.x - j.x) < Math.abs(best.x - j.x)) best = c; });
+                hrsByDay[best.d] = Number(j.s.replace(',', '.'));
+              });
+
+              const grouped = {};
+              haut.forEach(j => {
+                let best = cols[0];
+                cols.forEach(c => { if (Math.abs(c.x - j.x) < Math.abs(best.x - j.x)) best = c; });
+                (grouped[best.d] = grouped[best.d] || []).push(j);
+              });
+
+              Object.keys(grouped).forEach(dStr => {
+                const dNum = Number(dStr);
+                const dt = new Date(an, moisIdx, dNum, 12);
+                if (dt.getMonth() !== moisIdx) return;
+                const jsDay = dt.getDay(); // 0=dim..6=sam
+                const dk = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'][jsDay];
+                const weekIdx = Math.min(4, Math.floor((dNum - 1) / 7));
+                const txt = grouped[dStr].sort((a, b) => a.x - b.x).map(j => j.s).join('').replace(/[\u2013\u2014]/g, '-');
+                const m = /^(\d{1,2}[hH:]?\d{2})-(\d{1,2}[hH:]?\d{2})$/.exec(txt);
+                if (m) {
+                  const a = pdfHeureTexte(m[1]);
+                  let b = pdfHeureTexte(m[2]);
+                  if (a !== null && b !== null) {
+                    if (b <= a) b += 1440;
+                    const hRange = `${formatMinutesAsHm(a)}–${formatMinutesAsHm(b)}`;
+                    const durH = (b - a) / 60;
+                    const mismatch = hrsByDay[dNum] !== undefined && Math.abs(durH - hrsByDay[dNum]) > 0.05;
+                    items.push({
+                      id: `pdfa_${seq++}`,
+                      firstName, code, weekIdx, dayKey: dk,
+                      rawText: mismatch ? `${txt} (durée notée : ${hrsByDay[dNum]} h)` : txt,
+                      uncertain: true,
+                      resolved: false,
+                      reason: mismatch
+                        ? `Écart d'heures détecté (${durH.toFixed(1)} h vs ${hrsByDay[dNum]} h)`
+                        : `Section non précisée sur l'annuel (${hRange})`,
+                      selectedChoiceIdx: 0,
+                      choices: [
+                        { label: `Garder présent et laisser la rotation choisir (${hRange})`, action: { kind: 'present_only' } },
+                        { label: `Fixer au Bar central (${hRange})`, action: { kind: 'post', section: 'BC', label: 'Bar central', sub: 'Tables', hours: hRange, comboPrefix: '' } },
+                        { label: `Fixer à l'Altitude (${hRange})`, action: { kind: 'post', section: 'ALT', label: 'Restaurant Altitude', sub: 'Service', hours: hRange, comboPrefix: '' } }
+                      ]
+                    });
+                  }
+                }
+              });
+            });
+
+            if (items.length > 0) {
+              monthSheets.push({
+                name: `${mt.s} ${an}`,
+                grid,
+                prebuiltReview: {
+                  sheetName: `${mt.s} ${an}`,
+                  weekCount: Math.max(1, ...items.map(it => it.weekIdx + 1)),
+                  has7Days: items.some(it => it.dayKey === 'lun' || it.dayKey === 'mar' || it.dayKey === 'mer'),
+                  employeesFound: Array.from(empMap.values()),
+                  items
+                }
+              });
+            }
+          });
+        });
+
+        if (!monthSheets.length) return null;
+        return { formatLabel: 'Horaire annuel (export Numbers)', monthSheets };
+      }
+
+      function parseGenericGridPdf(pages) {
+        const allGrid = [];
+        (pages || []).forEach(p => {
+          const rows = pdfRangees(pdfJetonsPage(p), 5);
+          if (!rows.length) return;
+          // Estimer les colonnes par regroupement x simple
+          const xs = [];
+          rows.forEach(r => r.j.forEach(tok => xs.push(tok.x)));
+          xs.sort((a, b) => a - b);
+          const colCenters = [];
+          xs.forEach(x => {
+            if (!colCenters.length || x - colCenters[colCenters.length - 1] > 28) colCenters.push(x);
+          });
+          rows.forEach(r => {
+            const arr = [];
+            r.j.forEach(tok => {
+              let best = 0;
+              for (let i = 1; i < colCenters.length; i++) {
+                if (Math.abs(tok.x - colCenters[i]) < Math.abs(tok.x - colCenters[best])) best = i;
+              }
+              arr[best] = arr[best] ? `${arr[best]} ${tok.s}` : tok.s;
+            });
+            if (arr.some(Boolean)) allGrid.push(arr);
+          });
+        });
+        const rev = parseSheetGridToReview('Grille PDF', allGrid);
+        return rev.items.length > 0 ? rev : null;
+      }
+
+      function parsePdfPagesToReview(pages, fileName) {
+        const weekly = parseCasinoWeeklyPdf(pages);
+        if (weekly) {
+          return Object.assign({
+            sourceTitle: `PDF lu : ${fileName} — ${weekly.formatLabel}`,
+            sheets: null,
+            selectedSheetIdx: 0
+          }, weekly);
+        }
+        const annual = parseCasinoAnnualPdf(pages);
+        if (annual) {
+          const first = annual.monthSheets[0];
+          return Object.assign({
+            sourceTitle: `PDF lu : ${fileName} — ${annual.formatLabel} (${first.name})`,
+            sheets: annual.monthSheets,
+            selectedSheetIdx: 0
+          }, first.prebuiltReview);
+        }
+        const generic = parseGenericGridPdf(pages);
+        if (generic) {
+          return Object.assign({
+            sourceTitle: `PDF lu : ${fileName} — grille détectée`,
+            sheets: null,
+            selectedSheetIdx: 0
+          }, generic);
+        }
+        return null;
+      }
+
       function decodeXmlEntities(str) {
         return String(str == null ? '' : str)
           .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
@@ -4554,6 +5328,7 @@
       function applyImportReviewToRotation() {
         if (!pendingImportReview) return;
         const rev = pendingImportReview;
+        pushUndo('Import d\'horaire');
 
         // Marquer toutes les lignes incertaines comme résolues avec le choix sélectionné
         rev.items.forEach(it => { it.resolved = true; });
@@ -4660,6 +5435,7 @@
         });
 
         generateHorizon(state);
+        addJournalEntry(`Horaire importé (${appliedCount} case${appliedCount > 1 ? 's' : ''} appliquée${appliedCount > 1 ? 's' : ''})`);
         pendingImportReview = null;
         activeTab = 'rotation';
         saveState();
@@ -4768,6 +5544,28 @@
 
               ${clearSampleHTML}
 
+              ${(() => {
+                let leaveCnt = 0, postCnt = 0, otherCnt = 0;
+                const wkSet = new Set();
+                rev.items.forEach(it => {
+                  wkSet.add(it.weekIdx + 1);
+                  const ch = it.choices[it.selectedChoiceIdx] || it.choices[0];
+                  const kind = ch && ch.action ? ch.action.kind : '';
+                  if (kind === 'leave') leaveCnt++;
+                  else if (kind === 'post') postCnt++;
+                  else otherCnt++;
+                });
+                const wkList = Array.from(wkSet).sort((a, b) => a - b).map(w => `Sem. ${w}`).join(', ');
+                return `<div class="imp-summary-strip">
+                  <strong>Ce que ça va changer :</strong>
+                  <span>${postCnt} poste${postCnt > 1 ? 's' : ''} fixé${postCnt > 1 ? 's' : ''}</span> ·
+                  <span>${leaveCnt} absence${leaveCnt > 1 ? 's' : ''} / code${leaveCnt > 1 ? 's' : ''}</span> ·
+                  <span>${otherCnt} présence${otherCnt > 1 ? 's' : ''} libre${otherCnt > 1 ? 's' : ''}</span> ·
+                  <span>${pendingOrangeCount} ligne${pendingOrangeCount > 1 ? 's' : ''} orange à confirmer</span> ·
+                  <span>Cible : ${wkList || 'Sem. 1'}</span>
+                </div>`;
+              })()}
+
               <div class="checks-row" style="margin-top:var(--s2);">
                 <button type="button" class="btn btn-primary" id="impApplyAllBtn">
                   ${pendingOrangeCount > 0 ? `Tout confirmer (${pendingOrangeCount}) et appliquer à la rotation` : 'Appliquer cet horaire à la rotation'}
@@ -4813,21 +5611,21 @@
         `).join('');
 
         mount.innerHTML = `
-          <!-- PANNEAU 1 : IMPORT D'HORAIRE EXCEL (.XLSX) / COLLER / APERÇU PDF AVEC LIGNES ORANGE -->
+          <!-- PANNEAU 1 : IMPORT D'HORAIRE PDF (100 % LOCAL) / EXCEL (.XLSX) / COLLER -->
           <div class="panel">
             <div class="eq-verdict-top">
               <div>
-                <h2 style="font-size:16px;font-weight:700;">Importer un horaire (Excel .xlsx, copier-coller ou aperçu PDF)</h2>
+                <h2 style="font-size:16px;font-weight:700;">Importer un horaire (PDF, Excel .xlsx ou copier-coller)</h2>
                 <p class="setting-help" style="margin-top:var(--s1);font-size:14px;">
-                  100 % local dans votre navigateur : aucun fichier ne sort de l'appareil, les noms de famille sont retirés automatiquement, et toute case douteuse s'affiche en <strong>orange « À confirmer »</strong> avant d'être appliquée.
+                  100 % local dans votre navigateur : aucun fichier ne sort de l'appareil. Lit les PDF hebdomadaires (« Gestion du temps »), annuels (Numbers) et Excel (.xlsx / .csv). Les noms de famille sont retirés automatiquement, et toute case douteuse s'affiche en <strong>orange « À confirmer »</strong> avant d'être appliquée.
                 </p>
               </div>
             </div>
 
             <div class="checks-row" style="margin-top:var(--s3);">
               <label class="btn btn-primary file-btn-label">
-                <span>Importer un fichier Excel (.xlsx / .csv)</span>
-                <input type="file" id="impFileInput" accept=".xlsx,.csv,.tsv,.txt" aria-label="Importer un fichier Excel ou CSV">
+                <span>Importer un fichier PDF ou Excel (.pdf, .xlsx, .csv)</span>
+                <input type="file" id="impFileInput" accept=".pdf,.xlsx,.csv,.tsv,.txt" aria-label="Importer un fichier PDF, Excel ou CSV">
               </label>
               <button type="button" class="btn" id="impTogglePasteBtn">Coller depuis Excel / CSV</button>
               <button type="button" class="btn" id="impSimulatePdfBtn">Tester un aperçu PDF (lignes orange)</button>
@@ -4864,7 +5662,26 @@
             const file = e.target.files && e.target.files[0];
             if (!file) return;
             try {
-              if (/\.xlsx$/i.test(file.name)) {
+              if (/\.pdf$/i.test(file.name)) {
+                showToast('Lecture locale du PDF en cours…');
+                const buf = await file.arrayBuffer();
+                let pages;
+                try {
+                  pages = await extrairePdf(buf);
+                } catch (pdfErr) {
+                  showToast('Lecteur PDF indisponible en file:// — utilisez la version web ou Excel / copier-coller');
+                  return;
+                }
+                const parsedPdf = parsePdfPagesToReview(pages, file.name);
+                if (!parsedPdf || !parsedPdf.items.length) {
+                  showToast('Format PDF non reconnu — essayez le copier-coller ou le fichier Excel');
+                  return;
+                }
+                pendingImportReview = parsedPdf;
+                renderAll();
+                const nbO = parsedPdf.items.filter(it => it.uncertain).length;
+                showToast(`✓ PDF lu : ${parsedPdf.items.length} case(s), ${nbO} ligne(s) orange`);
+              } else if (/\.xlsx$/i.test(file.name)) {
                 const buf = await file.arrayBuffer();
                 const sheets = await readXlsxWorkbookFromBuffer(buf);
                 if (!sheets.length) {
@@ -4972,9 +5789,11 @@
             const idx = parseInt(e.target.value, 10) || 0;
             const sh = pendingImportReview.sheets[idx];
             if (!sh) return;
-            const parsed = parseSheetGridToReview(sh.name, sh.grid);
+            const parsed = sh.prebuiltReview
+              ? JSON.parse(JSON.stringify(sh.prebuiltReview))
+              : parseSheetGridToReview(sh.name, sh.grid);
             pendingImportReview = Object.assign({
-              sourceTitle: `Onglet Excel sélectionné : « ${sh.name} »`,
+              sourceTitle: `Onglet / mois sélectionné : « ${sh.name} »`,
               sheets: pendingImportReview.sheets,
               selectedSheetIdx: idx
             }, parsed);
@@ -5767,23 +6586,28 @@
       document.getElementById('toggleSundayDrawerBtn').onclick = () => toggleDrawer('sundayDrawer', 'toggleSundayDrawerBtn');
 
       document.getElementById('generateBtn').onclick = () => {
+        pushUndo('Générer la rotation');
         generateHorizon(state);
+        addJournalEntry(`Rotation regénérée (${state.horizon} sem., choix fixés conservés)`);
         saveState();
         renderAll();
         showToast('✓ Rotation générée (choix fixés conservés)');
       };
 
       document.getElementById('allPresentBtn').onclick = () => {
+        pushUndo('Tous présents');
         const wk = ensureWeekShape(state.weeks[state.currentWeek]);
         state.employees.forEach(e => { wk.presences[e.id] = 'PRESENT'; });
         wk.dayOffOverrides = {};
         generateHorizon(state);
+        addJournalEntry(`Sem.${state.currentWeek + 1} : tous présents`);
         saveState();
         renderAll();
         showToast('✓ Tous présents cette semaine');
       };
 
       document.getElementById('copyWeekToAllBtn').onclick = () => {
+        pushUndo('Appliquer semaine à toutes');
         const src = ensureWeekShape(state.weeks[state.currentWeek]);
         for (let w = 0; w < state.horizon; w++) {
           if (w === state.currentWeek) continue;
@@ -5794,18 +6618,21 @@
           state.weeks[w].sundayPoints = src.sundayPoints.slice();
         }
         generateHorizon(state);
+        addJournalEntry(`Paramètres Sem.${state.currentWeek + 1} copiés sur ${state.horizon} sem.`);
         saveState();
         renderAll();
         showToast('✓ Appliqué à toutes les semaines');
       };
 
       document.getElementById('applySundayAllBtn').onclick = () => {
+        pushUndo('Copier dimanche partout');
         const src = state.weeks[state.currentWeek];
         for (let w = 0; w < state.horizon; w++) {
           state.weeks[w].sundayPoints = src.sundayPoints.slice();
           state.weeks[w].activeDays.dim = src.activeDays.dim;
         }
         generateHorizon(state);
+        addJournalEntry(`Dimanche Sem.${state.currentWeek + 1} copié sur ${state.horizon} sem.`);
         saveState();
         renderAll();
         showToast('✓ Dimanche copié sur toutes les semaines');
@@ -5834,6 +6661,7 @@
         plusDlg.querySelectorAll('[data-lucrative]').forEach(chk => {
           chk.checked = state.lucrativeSections.includes(chk.dataset.lucrative);
         });
+        renderJournalList();
         plusDlg.showModal();
       };
 
@@ -5858,6 +6686,7 @@
       };
 
       document.getElementById('savePlusBtn').onclick = () => {
+        pushUndo('Paramètres Plus');
         state.horizon = parseInt(document.getElementById('horizonSelect').value, 10) || 4;
         if (state.currentWeek >= state.horizon) state.currentWeek = state.horizon - 1;
         state.maxShiftsPerWeek = parseInt(document.getElementById('maxShiftsSelect').value, 10) || 0;
@@ -5870,16 +6699,67 @@
         });
         editingCell = null;
         generateHorizon(state);
+        addJournalEntry('Paramètres généraux mis à jour');
         saveState();
         plusDlg.close();
         renderAll();
         showToast('✓ Paramètres enregistrés');
       };
 
+      document.getElementById('plusWallboardBtn').onclick = () => { plusDlg.close(); enterWallboardMode(); };
+      document.getElementById('wbExitBtn').onclick = () => exitWallboardMode();
+      document.getElementById('wbPrintBtn').onclick = () => window.print();
+      document.getElementById('wbWakeBtn').onclick = () => toggleWakeLock();
+
       document.getElementById('plusExportCsvBtn').onclick = () => { plusDlg.close(); exportCsv(); };
       document.getElementById('plusExportTxtBtn').onclick = () => { plusDlg.close(); exportText(); };
       document.getElementById('plusPrintBtn').onclick = () => { plusDlg.close(); window.print(); };
+      document.getElementById('plusExportJsonBtn').onclick = () => exportJsonBackup();
+
+      const impJsonInp = document.getElementById('plusImportJsonInput');
+      if (impJsonInp) {
+        impJsonInp.onchange = async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const raw = await file.text();
+            importJsonBackupObject(JSON.parse(raw));
+            plusDlg.close();
+          } catch (_) {
+            showToast('Fichier de sauvegarde JSON invalide');
+          } finally {
+            impJsonInp.value = '';
+          }
+        };
+      }
+
+      document.getElementById('plusJournalAddBtn').onclick = () => {
+        const inp = document.getElementById('plusJournalInput');
+        if (!inp || !inp.value.trim()) {
+          showToast('Écrivez d\'abord une courte note');
+          return;
+        }
+        addJournalEntry(inp.value.trim());
+        inp.value = '';
+        saveState();
+        renderJournalList();
+        showToast('✓ Note ajoutée au journal');
+      };
+
+      document.getElementById('plusJournalCopyBtn').onclick = () => {
+        const lines = (state.journal || []).map(x => `[${x.ts}] ${x.text}`);
+        const txt = lines.length ? `Journal SDO — Rotation bar\n${lines.join('\n')}` : 'Journal SDO vide.';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt)
+            .then(() => showToast('✓ Journal copié'))
+            .catch(() => showToast('Journal prêt'));
+        } else {
+          showToast('Journal prêt');
+        }
+      };
+
       document.getElementById('plusResetBtn').onclick = () => {
+        pushUndo('Réinitialisation');
         editingCell = null;
         pendingImportReview = null;
         state = createInitialState();
@@ -5888,6 +6768,31 @@
         renderAll();
         showToast('✓ Réinitialisé');
       };
+
+      // Raccourci clavier Ctrl+Z / Cmd+Z pour annuler
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+          const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          if (undoStack.length > 0) {
+            e.preventDefault();
+            undoLastAction();
+          }
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && wallboardActive && wakeLockSentinel === null) {
+          // Ne pas relancer sans action si relâché : l'état du bouton est déjà mis à jour.
+        }
+      });
+
+      // Enregistrement hors-ligne (PWA) sur HTTP/HTTPS uniquement
+      if (typeof navigator !== 'undefined' && navigator.serviceWorker && /^https?:/.test(location.protocol)) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
 
       renderAll();
     })();
